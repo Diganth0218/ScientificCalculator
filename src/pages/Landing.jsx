@@ -227,22 +227,11 @@ export default function Landing({ ctx }) {
         <HeroCanvas velocityRef={velocityRef} />
         <MathField velocityRef={velocityRef} />
         <div className="lp-hero-inner">
-          <h1 className="lp-title" aria-label="Scientific Calculator">
-            <Reveal as="span" className="lp-line" delay={ready ? 100 : 9999}>Scientific</Reveal>
-            <Reveal as="span" className="lp-line" delay={ready ? 220 : 9999}>Calculator</Reveal>
+          <h1 className={`lp-title ${ready ? 'is-popped' : ''}`} aria-label="Scientific Calculator">
+            <span className="lp-title-ring" aria-hidden="true" />
+            <span className="lp-line">Scientific</span>
+            <span className="lp-line">Calculator</span>
           </h1>
-          <div className="lp-hero-meta">
-            <p className="lp-hero-info">
-              <span className="lp-label">Info:</span> A mathematical workspace in the browser — exact
-              engines, live graphs, matrices and solvers. No install, nothing leaves your machine.
-            </p>
-            <p className="lp-hero-side"><span className="lp-label">Engine:</span> Safe parser · local-first</p>
-            <p className="lp-hero-year">©{new Date().getFullYear()}</p>
-          </div>
-          <div className="lp-hero-foot">
-            <span className="lp-scroll-hint" aria-hidden="true"><span className="lp-scroll-line" />Scroll</span>
-            <p>Advanced mathematics, computed instantly — <em>exactly as it should feel.</em></p>
-          </div>
         </div>
       </section>
 
