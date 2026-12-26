@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import Lenis from 'lenis';
-import { ArrowRight, ArrowUpRight, ArrowUp, Copy, Check } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, ArrowUp, Copy, Check, Link2 } from 'lucide-react';
 import HeroCanvas from '../components/HeroCanvas.jsx';
 import MathField from '../components/MathField.jsx';
-import { Reveal, Magnetic } from '../components/motion.jsx';
+import { Reveal } from '../components/motion.jsx';
 import '../styles/landing.css';
 
 const TOOLS = [
@@ -65,6 +65,20 @@ export default function Landing({ ctx }) {
   const [gone, setGone] = useState(false);
   const [active, setActive] = useState(-1);
   const [copied, setCopied] = useState(false);
+  const [sessionPop, setSessionPop] = useState(false);
+  const [popPos, setPopPos] = useState(null);
+  const sessionBtnRef = useRef(null);
+  const popCloseTimerRef = useRef(null);
+  const openSessionPop = () => {
+    if (popCloseTimerRef.current) clearTimeout(popCloseTimerRef.current);
+    const r = sessionBtnRef.current?.getBoundingClientRect();
+    if (r) setPopPos({ top: r.bottom, right: window.innerWidth - r.right });
+    setSessionPop(true);
+  };
+  const scheduleSessionPopClose = () => {
+    if (popCloseTimerRef.current) clearTimeout(popCloseTimerRef.current);
+    popCloseTimerRef.current = setTimeout(() => setSessionPop(false), 220);
+  };
   const lenisRef = useRef(null);
   const velocityRef = useRef(0);
   const mouseRef = useRef({ x: -400, y: -400 });
@@ -114,6 +128,7 @@ export default function Landing({ ctx }) {
         if (hide !== topHiddenRef.current && topRef.current) {
           topHiddenRef.current = hide;
           topRef.current.classList.toggle('is-hidden', hide);
+          if (hide) setSessionPop(false);
         }
         // Back-to-top (bottom-left) appears near the fully-scrolled bottom.
         const limit = lenis.limit || (document.documentElement.scrollHeight - window.innerHeight);
@@ -181,13 +196,32 @@ export default function Landing({ ctx }) {
           <button type="button" onClick={() => scrollTo('#lp-numbers')}>Numbers</button>
         </nav>
         <div className="lp-top-actions">
-          <Magnetic>
-            <button type="button" className="lp-getstarted" onClick={() => ctx.openApp('scientific')}>
-              Get Started <ArrowUpRight size={15} />
+          <div className="lp-sessionwrap" onMouseEnter={openSessionPop} onMouseLeave={scheduleSessionPopClose}
+            onFocus={openSessionPop} onBlur={scheduleSessionPopClose}>
+            <button ref={sessionBtnRef} type="button" className="lp-getstarted" onClick={() => ctx.copySessionLink()} title="Copy your session link">
+              {ctx.sessionCopied ? <><Check size={15} /> Copied</> : <><Link2 size={15} /> Session link</>}
             </button>
-          </Magnetic>
+          </div>
+          <button type="button" className="lp-getstarted" onClick={() => ctx.openApp('scientific')}>
+            Get Started <ArrowUpRight size={15} />
+          </button>
         </div>
       </header>
+
+      {/* Outside the blended header on purpose, so its black/green/white
+          colours render exactly as specified anywhere on the page. */}
+      <div className={`lp-sessionpop ${sessionPop ? 'is-on' : ''}`} role="note" style={popPos || undefined}
+        onMouseEnter={openSessionPop} onMouseLeave={scheduleSessionPopClose} onFocus={openSessionPop} onBlur={scheduleSessionPopClose}>
+        <p>Wana continue from where you left? copy the link below. And use that whenever you need</p>
+        <div className="lp-sessionlinkwrap">
+          <button type="button" className="lp-sessionlink" onClick={() => ctx.copySessionLink()} title="Copy session link">
+            {ctx.liveSessionLink}
+          </button>
+          <button type="button" className="lp-sessioncopy" onClick={() => ctx.copySessionLink()} title="Copy session link" aria-label="Copy session link">
+            {ctx.sessionCopied ? <Check size={15} /> : <Copy size={15} />}
+          </button>
+        </div>
+      </div>
 
       <section id="lp-hero" className="lp-hero">
         <HeroCanvas velocityRef={velocityRef} />

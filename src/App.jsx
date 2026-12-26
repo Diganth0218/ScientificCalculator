@@ -5,7 +5,7 @@ import {
   Keyboard, Info, ChevronLeft, ChevronRight, Link2, Check,
 } from 'lucide-react';
 import { loadJSON, saveJSON, clearLegacyLocalStorage, loadLocalJSON, saveLocalJSON } from './lib/storage.js';
-import { buildSessionLink, decodeSession, sessionPayloadFromHash } from './lib/sessionLink.js';
+import { buildSessionLink, CURRENT_SESSION_ID, decodeSession, sessionPayloadFromHash } from './lib/sessionLink.js';
 
 const Landing = lazy(() => import('./pages/Landing.jsx'));
 const Scientific = lazy(() => import('./pages/Scientific.jsx'));
@@ -53,6 +53,19 @@ const seed = (linkValue, fallback) => (linkValue === undefined ? fallback : link
 const asCount = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0; };
 const storedCount = (key) => asCount(loadLocalJSON(key, 0));
 let visitCounted = false;
+
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand('copy'); ta.remove();
+      return ok;
+    } catch { return false; }
+  }
+}
 
 export default function App() {
   const [view, setView] = useState(viewFromHash);
@@ -110,21 +123,15 @@ export default function App() {
     goTo('#app');
   }, [goTo]);
   const goHome = useCallback(() => goTo(''), [goTo]);
+  const sessionSnapshot = () => ({ sid: CURRENT_SESSION_ID, page, theme, angleMode, precision, notation, soundOn, graphRange, history, memory, pendingExpression });
   const copySessionLink = useCallback(async () => {
-    const link = buildSessionLink({ page, theme, angleMode, precision, notation, soundOn, graphRange, history, memory, pendingExpression });
-    let ok = false;
-    try { await navigator.clipboard.writeText(link); ok = true; }
-    catch {
-      try {
-        const ta = document.createElement('textarea');
-        ta.value = link; ta.style.position = 'fixed'; ta.style.opacity = '0';
-        document.body.appendChild(ta); ta.select();
-        ok = document.execCommand('copy'); ta.remove();
-      } catch { ok = false; }
-    }
+    const link = buildSessionLink(sessionSnapshot());
+    const ok = await copyText(link);
     if (!ok) window.prompt('Copy your session link:', link);
     else { setSessionCopied(true); setTimeout(() => setSessionCopied(false), 2000); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, theme, angleMode, precision, notation, soundOn, graphRange, history, memory, pendingExpression]);
+
   const addHistory = useCallback((expression, result, mode) => {
     setHistory((h) => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, expression: String(expression), result: String(result), mode, timestamp: Date.now() }, ...h].slice(0, 200));
     const calcs = storedCount('sc_calcCount') + 1;
@@ -133,13 +140,18 @@ export default function App() {
   }, []);
   const deleteHistory = useCallback((id) => setHistory((h) => h.filter((x) => x.id !== id)), []);
   const clearHistory = useCallback(() => setHistory([]), []);
+  const liveSessionLink = useMemo(
+    () => buildSessionLink(sessionSnapshot()),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [page, theme, angleMode, precision, notation, soundOn, graphRange, history, memory, pendingExpression],
+  );
 
   const ctx = useMemo(() => ({
     theme, setTheme, angleMode, setAngleMode, precision, setPrecision, notation, setNotation,
     soundOn, setSoundOn, graphRange, setGraphRange, history, addHistory, deleteHistory, clearHistory,
     memory, setMemory, pendingExpression, setPendingExpression, navigate,
-    openApp, goHome, copySessionLink, sessionCopied, siteVisits, calcCount,
-  }), [theme, angleMode, precision, notation, soundOn, graphRange, history, memory, pendingExpression, addHistory, deleteHistory, clearHistory, navigate, openApp, goHome, copySessionLink, sessionCopied, siteVisits, calcCount]);
+    openApp, goHome, copySessionLink, sessionCopied, liveSessionLink, sessionId: CURRENT_SESSION_ID, siteVisits, calcCount,
+  }), [theme, angleMode, precision, notation, soundOn, graphRange, history, memory, pendingExpression, addHistory, deleteHistory, clearHistory, navigate, openApp, goHome, copySessionLink, sessionCopied, liveSessionLink, siteVisits, calcCount]);
 
   if (view === 'landing') return <Suspense fallback={null}><Landing ctx={ctx} /></Suspense>;
 
@@ -154,9 +166,6 @@ export default function App() {
         </button>
         <span className="spacer" />
         <button type="button" className="pill" title="Toggle angle mode" onClick={() => setAngleMode(angleMode === 'DEG' ? 'RAD' : 'DEG')}>{angleMode}</button>
-        <button type="button" className="pill" title="Copy a link that restores this session in a new tab" onClick={copySessionLink}>
-          {sessionCopied ? <><Check size={14} /> Link copied</> : <><Link2 size={14} /> Session link</>}
-        </button>
         <button type="button" className="icon-btn" aria-label="Toggle theme" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
           {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
         </button>
@@ -165,6 +174,15 @@ export default function App() {
         <button type="button" className="icon-btn" aria-label="Keyboard shortcuts" onClick={() => setModal('shortcuts')}><Keyboard size={17} /></button>
         <button type="button" className="icon-btn" aria-label="About" onClick={() => setModal('about')}><Info size={17} /></button>
       </header>
+
+      <div className="session-strip">
+        <span className="session-strip-label">Session ID</span>
+        <code className="session-strip-link" title={liveSessionLink}>{CURRENT_SESSION_ID}</code>
+        <button type="button" className="pill" onClick={copySessionLink}>
+          {sessionCopied ? <><Check size={14} /> Copied</> : <><Link2 size={14} /> Copy link</>}
+        </button>
+        <span className="session-strip-hint">Open this link in a new tab to continue this session</span>
+      </div>
 
       <div className="layout">
         {drawerOpen && <div className="scrim" onClick={() => setDrawerOpen(false)} />}
@@ -214,8 +232,8 @@ export default function App() {
                 graphing (Cartesian / parametric / polar), matrix operations, equation solving, statistics,
                 number-system conversion, unit conversion and engineering tools. Expressions are evaluated by
                 a safe parser — never <span className="kbd">eval()</span>. Your data lives only in this
-                tab&apos;s session: closing the tab erases it. Use “Session link” in the top bar to copy a
-                link that restores this session in a new tab.
+                tab&apos;s session: closing the tab erases it. Copy your Session ID link from the strip
+                above the calculator to restore this session in a new tab.
               </p>
             )}
           </div>

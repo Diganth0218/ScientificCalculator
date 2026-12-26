@@ -4,6 +4,28 @@
 
 export const SESSION_HISTORY_LIMIT = 50; // URLs have practical length limits
 
+// Session ID: a fresh 8-character string (A-Z, a-z, 0-9, specials) minted
+// on every page load/refresh — never stored, never reused from an opened
+// link. Generated once here at module load; a refresh re-runs the module
+// and mints a brand-new one.
+export const SESSION_ID_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()+={}[]<>?-_';
+export function generateSessionId() {
+  const chars = SESSION_ID_CHARS;
+  const limit = Math.floor(256 / chars.length) * chars.length; // rejection sampling: unbiased
+  const buf = new Uint8Array(16);
+  let id = '';
+  while (id.length < 8) {
+    try { globalThis.crypto.getRandomValues(buf); }
+    catch { for (let i = 0; i < buf.length; i++) buf[i] = Math.floor(Math.random() * 256); }
+    for (const b of buf) {
+      if (b < limit) { id += chars[b % chars.length]; if (id.length === 8) break; }
+    }
+  }
+  return id;
+}
+export const CURRENT_SESSION_ID = generateSessionId();
+const SESSION_ID_RE = /^[A-Za-z0-9!@#$%^&*()+={}\[\]<>?_\-]{8}$/;
+
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 
 function encodeBytes(bytes) {
@@ -35,6 +57,7 @@ const num = (v, fallback) => (typeof v === 'number' && Number.isFinite(v) ? v : 
 function sanitize(raw) {
   if (!raw || typeof raw !== 'object' || raw.v !== 1) return null;
   const out = {};
+  if (typeof raw.sid === 'string' && SESSION_ID_RE.test(raw.sid)) out.sid = raw.sid;
   if (typeof raw.page === 'string') out.page = raw.page;
   if (raw.theme === 'dark' || raw.theme === 'light') out.theme = raw.theme;
   if (raw.angleMode === 'DEG' || raw.angleMode === 'RAD') out.angleMode = raw.angleMode;
@@ -67,7 +90,8 @@ function sanitize(raw) {
 
 export function encodeSession(state) {
   const payload = {
-    v: 1, page: state.page, theme: state.theme, angleMode: state.angleMode,
+    v: 1, sid: typeof state.sid === 'string' && SESSION_ID_RE.test(state.sid) ? state.sid : CURRENT_SESSION_ID,
+    page: state.page, theme: state.theme, angleMode: state.angleMode,
     precision: state.precision, notation: state.notation, soundOn: state.soundOn,
     graphRange: state.graphRange,
     history: (Array.isArray(state.history) ? state.history : []).slice(0, SESSION_HISTORY_LIMIT),
