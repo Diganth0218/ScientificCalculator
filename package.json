@@ -1,0 +1,25 @@
+{
+  "name": "scientific-calculator",
+  "private": true,
+  "version": "1.0.0",
+  "description": "ScientificCalculator — advanced scientific calculator and mathematical computing platform. Vercel-ready Vite + React app.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:full": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "lenis": "^1.1.18",
+    "lucide-react": "^0.469.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^6.0.7",
+    "vitest": "^5.1.2"
+  }
+}

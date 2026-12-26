@@ -1,0 +1,180 @@
+====================================================================
+SCIENTIFICCALCULATOR — HANDOFF DOCUMENT
+Continue from exactly this point. This describes the CURRENT build.
+====================================================================
+UPDATE (supersedes all auth/backend/email text below):
+The user dropped accounts, signup and the backend entirely. The app is
+now FULLY FRONTEND-ONLY: session data (history/memory/settings/active
+tool) lives in sessionStorage and is erased when the tab closes. A
+"Session link" button (app topbar + Settings) copies a link
+(#app?session=<base64url snapshot>) that restores the session in a new
+tab (latest 50 history entries). server/, api/, src/pages/Auth.jsx,
+src/lib/authApi.js and tests/auth.test.js were DELETED; vite proxy and
+the Vercel /api rewrite were removed; `npm run dev:full` is now an
+alias for `npm run dev`. Ignore the AUTH/BACKEND sections below.
+====================================================================
+
+PROJECT
+- Name: ScientificCalculator (folder name: localbuildcalc)
+- Location: /home/diganth0218/localbuildcalc  <- THE project root. Work here.
+- IGNORE the older copy at:
+  /home/diganth0218/Scientific calculator/ScientificCalculator
+  (stale duplicate; a dev server may still be running from there on
+  port 5173 — stop it with Ctrl+C in its terminal when switching over)
+- Status: NOT a git repo yet, NOT deployed. The user deleted the
+  previous GitHub repo/version on purpose. Nothing is on Vercel yet.
+- Stack: React 18 + Vite (frontend, port 5173) + Node stdlib backend
+  (port 8787, ZERO backend dependencies). CSS is hand-written
+  (no Tailwind/framework). Icons: lucide-react. Smooth scroll: lenis.
+
+GOAL
+A fully advanced, fully functional scientific calculator platform
+with an award-site-quality homepage (reference: https://surya-aditya.com/)
+and real user accounts backed by a local (self-hosted) backend.
+User explicitly does NOT want cloud-hosted database/cluster.
+User wants professional, aesthetic, non-generic design — the first
+build was rejected as "broken/AI-generated looking" and scrapped.
+
+REFERENCE SITE (surya-aditya.com) — the motion standard to match
+- Hand-written WebGL2/WebGPU canvas rendering the page text with
+  shader effects (ink smear/blot on hover, scroll-velocity distortion,
+  film grain), custom lerped virtual scroll (velocity-aware,
+  wheel/touch/keyboard), route transitions 1-1.3s.
+- Palette: pure black #000, white #fff, ONE acid-green accent #75fe4f.
+- Type: Plakat Grotesk, fluid vw scaling, huge black hero wordmark,
+  tiny mono corner labels (Info:/Nav:), 12-col grid, 1.6rem gutter.
+- Easings: --o6 cubic-bezier(.19,1,.22,1), --io6 (.16,1,.3,1),
+  --o3 (.333,1,.667,1). Preloader: logo mark + hairline progress.
+- Sections flip black -> white index list (oversized P.01 rows,
+  hairlines, cursor-following preview image) -> acid-green footer.
+
+WHAT THE CURRENT HOMEPAGE (src/pages/Landing.jsx) DOES
+- Preloader: black screen, "Σ" mark, hairline progress bar with
+  expo-eased 0-100% in ~1.3s, then curtain lifts (translateY -101%).
+- Fixed top bar with mix-blend-mode:difference: brand left,
+  nav center (Tools / Numbers / Live App), right side:
+  "Sign in" link AND a pill "Get Started" button (magnetic hover
+  lean, white pill). If signed in, shows user name -> opens app.
+- Hero: fullscreen WebGL1 shader canvas (src/components/HeroCanvas.jsx)
+  behind type — contour/ink lines distorted by pointer position and
+  live scroll velocity, acid-green near cursor. Massive uppercase
+  "SCIENTIFIC / CALCULATOR" (~11.5vw) with masked line reveals.
+  Meta row: Info: text, Engine label, (c)2026, animated Scroll hint.
+- Marquee strip: sin(x) cos(x) log2 sqrt sum pi ... infinite scroll.
+- Manifesto: big uppercase lines, masked reveals on scroll.
+- Tools index (white, inverted): oversized rows T.01-T.08
+  (Scientific, Graphing, Matrix, Equations, Statistics,
+  Number Systems, Units, Engineering) with hairline rules.
+  Hover: code inverts black, arrow slides in, and a preview card
+  (300x210, rotated -3deg, per-tool visual: sine SVG / matrix grid /
+  bars / formula) lerps after the cursor. Subtle skewY on the whole
+  section driven by scroll velocity. Clicking a row opens that tool
+  in the app.
+- Numbers section (black): animated counters (8 tools, 40+ functions,
+  0 server round-trips, infinity symbol), honest-numerics copy.
+- BOTTOM CTA: full-width acid-green section with a giant
+  "GET STARTED ->" button spanning the width (hover: padding/arrow
+  slide), plus a Sign in link. Both top-right and bottom buttons
+  go to the auth page (signup mode).
+- Footer (black): Nav / Email (click-to-copy with Copied state) /
+  Status columns, giant outlined "SIGMA CALCULATE" logotype, (c)2026.
+- Motion system (src/components/motion.jsx): Reveal = masked
+  rise-in (overflow hidden, translateY 112% -> 0, 1.15s expo ease,
+  IntersectionObserver, optional delay). Magnetic = element leans
+  toward cursor, springs back with expo transition.
+- Scroll: Lenis with lerp 0.09, smoothWheel, its rAF loop also
+  lerps the cursor preview and writes skew. Anchor buttons use
+  lenis.scrollTo with 1.7s expo easing. Reduced-motion respected.
+
+AUTH PAGES (src/pages/Auth.jsx)
+- Split screen: black panel (huge CREATE ACCOUNT / WELCOME BACK
+  masked title, benefit list, back-home) + white form panel.
+  Tabs: Create account | Sign in. Fields: name (signup only),
+  email, password (min 8 on signup). Inline server errors, loading
+  state. On success -> enters the app (#app) with user chip in topbar.
+- Routing is hash-based in src/App.jsx: "" = landing, "#auth" =
+  auth page, "#app" = calculator app. Session checked via GET
+  /api/me on load; sign-out button in the app topbar.
+
+BACKEND (server/ — real backend code, local/self-hosted)
+- server/index.js: Node http server (also exported as handler for
+  Vercel via api/index.js serverless fn). Routes:
+    GET  /api/health            -> {ok:true}
+    POST /api/auth/signup       {name,email,password} -> 201 {user}
+          + httpOnly cookie sc_session (7 days, SameSite=Lax)
+    POST /api/auth/signin       {email,password} -> {user} + cookie
+    POST /api/auth/signout      -> clears session + cookie
+    GET  /api/me                -> {user} or 401
+    PUT  /api/me/data           {data:{...}} auth-required, stores
+          per-user app data; returns updated user
+- server/auth.js: scrypt password hashing (16-byte salt, 64-byte key,
+  timingSafeEqual verify), email/password validation, generic
+  "Invalid email or password" (no account enumeration), session
+  tokens = 32 random bytes base64url, stored only as SHA-256 hashes
+  with 7-day expiry. User ids = crypto.randomUUID().
+- server/store.js: JsonStore — users+sessions in ONE JSON file
+  (server/data/store.json, git-ignored), atomic writes (tmp+rename),
+  sync IO. Designed so SQLite/Postgres can replace it later without
+  touching auth logic. DATA_FILE env var overrides the path.
+- Frontend calls it via src/lib/authApi.js (fetch, credentials
+  same-origin, friendly error if backend is down).
+- Vite dev proxies /api -> http://localhost:8787 (vite.config.js).
+
+CALCULATOR APP (behind landing, all functional)
+- src/lib engines (pure JS, no eval): mathEngine (safe recursive-
+  descent parser: trig DEG/RAD, hyperbolic, logs, powers/roots,
+  factorial via Lanczos gamma, nCr/nPr/gcd/lcm, implicit
+  multiplication, constants pi/e/tau/phi, live preview, precise
+  domain errors), graphEngine (canvas plotting, roots/extrema/
+  derivative/Simpson integral, parametric+polar), matrixEngine
+  (add/sub/mul/transpose/det/inverse/trace/rank/power/LU/RREF/
+  eigenvalues-2x2/systems), equationEngine (linear, quadratic incl.
+  complex, polynomial via Durand-Kerner, systems, bisection/
+  Newton/secant with iteration tables), statisticsEngine
+  (descriptive pop/sample, regression+correlation, binomial,
+  normal CDF, z-score), numberEngine (bin/oct/dec/hex +
+  fractional/negative, bitwise 32-bit), unitEngine (10 categories
+  incl. temperature affine), engineeringEngine (Ohm, series/
+  parallel, physics, geometry, complex numbers).
+- src/pages: Scientific (keypad, INV/HYP, memory MC/MR/M+/M-/MS,
+  keyboard Enter/Esc, recent history), Graphing, Matrix, Equations,
+  Statistics (CSV import + charts), NumberSystems, Units,
+  Engineering, History (search/filter/reuse/copy/delete, persisted),
+  Settings (theme, DEG/RAD, precision, notation, sound, graph range).
+- App UI restyled to the same black/white/#75fe4f system
+  (src/styles/global.css), sharp corners, mono labels.
+  31 chk: history/settings/memory currently persist in browser
+  localStorage; backend per-user data endpoint exists and
+  authApi.apiSaveData is written, but automatic sync of
+  history/settings to the account is NOT wired into the UI yet.
+
+RUN / VERIFY
+- cd ~/localbuildcalc && npm run dev:full   (backend+frontend;
+  Ctrl+C stops BOTH) -> http://localhost:5173, API :8787/api/health
+- npm test        -> 22/22 pass (17 engine tests + 5 auth tests)
+- npm run build   -> succeeds; lazy chunks per page, vendor split.
+- Backend HTTP flow verified manually: signup -> cookie -> /api/me
+  -> signout -> 401 -> wrong password rejected.
+- Vercel: vercel.json (Vite build, /api/(.*) -> api/index.js,
+  SPA fallback). NOTE: Vercel filesystem is ephemeral, so the JSON
+  store does not persist there — local backend is source of truth
+  until a real DB is connected. Nothing deployed yet.
+
+KNOWN LIMITATIONS
+- Eigenvalues: 2x2 only. Graph/polynomial roots are numerical
+  approximations (labelled in UI). Main expression parser is
+  real-number only (complex lives in Engineering tool).
+- Hero WebGL fails soft to plain black. Tool preview card hidden
+  on mobile. % in parser = modulo operator.
+
+IMMEDIATE NEXT STEP (waiting on user)
+- User will explain the EMAIL VERIFICATION flow they want
+  (signup -> verification email -> confirm -> access). Do NOT
+  invent it; ask/confirm details, then implement: verification
+  tokens table in store, mail sending (user must choose provider/
+  credentials — local dev can log the link), verified flag on user,
+  gate signin or data access until verified, resend endpoint,
+  expiry. The store/auth structure above is ready for it.
+- After that (user-led): wire account data sync (history/settings
+  to /api/me/data), then git init -> GitHub -> Vercel deploy.
+====================================================================
