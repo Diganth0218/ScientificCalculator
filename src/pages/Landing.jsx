@@ -227,7 +227,7 @@ export default function Landing({ ctx }) {
         <HeroCanvas velocityRef={velocityRef} />
         <MathField velocityRef={velocityRef} />
         <div className="lp-hero-inner">
-          <h1 className={`lp-title ${ready ? 'is-popped' : ''}`} aria-label="Scientific Calculator">
+          <h1 className={`lp-title ${gone ? 'is-popped' : ''}`} aria-label="Scientific Calculator">
             <span className="lp-title-ring" aria-hidden="true" />
             <span className="lp-line">Scientific</span>
             <span className="lp-line">Calculator</span>
