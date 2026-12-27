@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Lenis from 'lenis';
 import { ArrowRight, ArrowUpRight, ArrowUp, Copy, Check, Link2 } from 'lucide-react';
-import HeroCanvas from '../components/HeroCanvas.jsx';
 import MathField from '../components/MathField.jsx';
 import { Reveal } from '../components/motion.jsx';
 import '../styles/landing.css';
@@ -224,7 +223,6 @@ export default function Landing({ ctx }) {
       </div>
 
       <section id="lp-hero" className="lp-hero">
-        <HeroCanvas velocityRef={velocityRef} />
         <MathField velocityRef={velocityRef} />
         <div className="lp-hero-inner">
           <h1 className={`lp-title ${gone ? 'is-popped' : ''}`} aria-label="Scientific Calculator">
