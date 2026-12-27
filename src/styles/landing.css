@@ -42,16 +42,17 @@
 .lp-sessioncopy:hover{background:var(--lp-accent);color:#000}
 
 /* Hero */
-.lp-hero{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:center;overflow:hidden;background:#000}
+.lp-hero{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;background:#000}
 .lp-gl{position:absolute;inset:0;width:100%;height:100%;display:block}
 .lp-mathfield{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
-.lp-hero-inner{position:relative;z-index:2;padding:0 4vw;width:100%}
-/* Title pop: emerges tiny from a small circle at screen centre, expands
-   and settles full-size as the circle ripples out and fades. */
-.lp-title{position:relative;font-weight:800;text-transform:uppercase;line-height:.92;letter-spacing:-.02em;font-size:clamp(3.2rem,11.5vw,13rem);margin:0;opacity:0;transform:scale(.1);transform-origin:center;transition:transform 1.6s var(--lp-expo) .1s,opacity .7s ease .15s}
-.lp-title.is-popped{opacity:1;transform:scale(1)}
-.lp-title-ring{position:absolute;left:50%;top:50%;width:min(85vw,95vh);aspect-ratio:1;border:1px solid var(--lp-accent);border-radius:50%;opacity:.9;transform:translate(-50%,-50%) scale(.05);transition:transform 1.6s var(--lp-expo) .1s,opacity 1.6s var(--lp-expo) .1s;pointer-events:none}
-.lp-title.is-popped .lp-title-ring{opacity:0;transform:translate(-50%,-50%) scale(1)}
+.lp-hero-inner{position:relative;z-index:2;padding:0 4vw 4vh;width:100%}
+/* Title reveal (circle-motion style): starts small at screen centre inside
+   a tiny circle, then travels down into its hero place while growing
+   smoothly to full size; the circle expands out and fades behind it. */
+.lp-title{position:relative;font-weight:800;text-transform:uppercase;line-height:.92;letter-spacing:-.02em;font-size:clamp(3.2rem,11.5vw,13rem);margin:0;opacity:0;transform:translateY(-32vh) scale(.14);transform-origin:center;transition:transform 1.8s var(--lp-expo) .05s,opacity .5s ease .1s}
+.lp-title.is-popped{opacity:1;transform:translateY(0) scale(1)}
+.lp-title-ring{position:absolute;left:50%;top:50%;width:min(85vw,95vh);aspect-ratio:1;border:1px solid var(--lp-accent);border-radius:50%;opacity:.9;transform:translate(-50%,-50%) translateY(-32vh) scale(.05);transition:transform 1.8s var(--lp-expo) .05s,opacity 1.8s var(--lp-expo) .05s;pointer-events:none}
+.lp-title.is-popped .lp-title-ring{opacity:0;transform:translate(-50%,-50%) translateY(0) scale(1)}
 .lp-line{display:block;position:relative;z-index:1}
 
 /* Marquee */
